@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>&#8203;</title>
-<meta name="claude:search" content="依据波提切利《地狱图》与但丁《神曲·地狱篇》建造的可漫游3D地狱漏斗。可以环绕、剖面观察整个九层地狱，也可以操控但丁与维吉尔步行下降，途经卡戎、米诺斯、狄斯城、恶囊十沟、科奇土斯与卢西弗，直到地心另一侧的炼狱山。风格为暗色低多边形。">
+<title>Botticelli’s Map of Hell: An Inferno 3D Demo</title>
+<meta name="description" content="Explore a 3D interpretation of Botticelli’s Map of Hell. Walk the nine circles of Dante’s Inferno with Virgil.">
 <style>
 :root{--bg:#0b0508;--ink:#f0e0cf;--dim:#b9a28f;--gold:#e9b873;--red:#c4452f;--glass:rgba(20,9,9,.74);--line:rgba(255,170,120,.2)}
 *{box-sizing:border-box}html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);overflow:hidden;font:14px/1.5 -apple-system,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none}
@@ -29,6 +29,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 </style>
 
 <section id="top" class="panel">
+  <h1 style="font:600 15px/1.3 Georgia,serif;margin:0 0 6px;max-width:220px">Botticelli’s Map of Hell: An Inferno 3D Demo</h1>
   <div class="row" id="modes">
     <button id="bPlay" aria-label="play"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4.5v15l13-7.5z" fill="currentColor"/></svg></button>
     <button id="bStop" aria-label="stop"><svg viewBox="0 0 24 24" width="22" height="22"><rect x="6" y="6" width="12" height="12" rx="1.5" fill="currentColor"/></svg></button>
@@ -51,7 +52,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .tg label{font-size:12.5px;color:var(--dim);display:flex;align-items:center;gap:4px;margin-right:8px}
 </style>
 
-<aside id="list" class="panel"><div class="lh">九圈 · 路线<button id="lt">收起</button></div><div id="lb"></div></aside>
+<aside id="list" class="panel"><div class="lh">Nine Circles · Route<button id="lt">Collapse</button></div><div id="lb"></div></aside>
 <style>
 #list{right:12px;top:12px;width:220px;max-height:calc(100vh - 150px);overflow:auto;padding:8px;z-index:10}
 .lh{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--dim);padding:2px 6px 6px}
@@ -70,7 +71,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .gauge{height:3px;background:rgba(255,255,255,.1);border-radius:2px;margin-top:8px;overflow:hidden}#gF{height:100%;width:0;background:linear-gradient(90deg,#e9b873,#c4452f,#7ec8ff)}
 </style>
 
-<section id="route" class="panel"><div class="rh"><b>游览路线</b><span id="rMeta"></span></div><div id="rNext"></div><div id="rList"></div></section>
+<section id="route" class="panel"><div class="rh"><b>Tour route</b><span id="rMeta"></span></div><div id="rNext"></div><div id="rList"></div></section>
 <style>
 #route{left:12px;top:196px;width:min(300px,calc(100vw - 24px));max-height:calc(100vh - 420px);overflow:auto;padding:10px 12px;z-index:9;display:none}
 #route .rh{display:flex;justify-content:space-between;align-items:baseline;gap:8px}#route .rh b{color:var(--gold);font-size:14px}#route .rh span{font-size:11.5px;color:var(--dim)}
@@ -111,20 +112,20 @@ button{font:inherit;color:inherit;cursor:pointer}
 (function(){
 'use strict';
 /* ====================================================================
-   世界尺度（波提切利式漏斗，自外向内九圈，单位≈米的数十倍，仅为比例示意）
-   RB: 各圈分界半径；HL: 各层地面高度；RA: 各层“崩塌坡道”的角度
-   但丁始终“向左”走，即沿逆时针盘旋下降，所以坡道角度逐层递减。
+
+
+
 ==================================================================== */
 const TAU=Math.PI*2, clamp=(v,a,b)=>v<a?a:v>b?b:v, $=id=>document.getElementById(id);
 const RB=[90,80,72,64,57,50,44,31,13];
 const HL=[0,-3.75,-8.25,-12.75,-18,-23.25,-27.75,-33.75,-51.75,-84];
-const RA=[0,1,2,3,4,5,6].map(i=>0.4-0.65*i).concat([null]);   // 坡道角度：逐层逆时针退 0.65 弧度
-const GER_TH=RA[6]-0.7, WF_TH=GER_TH-1.1;   // 格吕翁所在位置 / 弗莱格通河瀑布
-const SPOKES=[GER_TH-.5,GER_TH-.5+2.1,GER_TH-.5+4.2]; // 恶囊的石桥（第一座正对格吕翁降落处）
+const RA=[0,1,2,3,4,5,6].map(i=>0.4-0.65*i).concat([null]);
+const GER_TH=RA[6]-0.7, WF_TH=GER_TH-1.1;
+const SPOKES=[GER_TH-.5,GER_TH-.5+2.1,GER_TH-.5+4.2];
 const CASTLE_TH=0;
-const MB0=29.3, MBP=1.35;                // 恶囊十沟起点半径与间距
+const MB0=29.3, MBP=1.35;
 const FLOOR=-84, SHELLB=-130;
-const ICE=[12,9,6.8,4.8,2.9];            // 科奇土斯四环的外沿；2.9以内为卢西弗
+const ICE=[12,9,6.8,4.8,2.9];
 const GATE_R=103, ACH_R=95.5, STYX_R=53.5, PHL_R=41.0, DIS_R=47.5;
 
 function ss(e0,e1,r){let t=(e0-r)/(e0-e1);t=t<0?0:t>1?1:t;return t*t*(3-2*t)}
@@ -137,9 +138,9 @@ function H0(x,z){
     if(i<8&&RA[i]!==null){const d=angd(th,RA[i])*r/5.2;a+=3.6*Math.exp(-d*d)}
     h+=(HL[i+1]-HL[i])*ss(RB[i]+a,RB[i]-a,r);
   }
-  let u=(r-ACH_R)/1.8; h-=2.2*Math.exp(-u*u);          // 阿刻戎
-  u=(r-STYX_R)/1.8;    h-=1.8*Math.exp(-u*u);          // 斯提克斯
-  u=(r-PHL_R)/1.6;     h-=2.0*Math.exp(-u*u);          // 弗莱格通（血河）
+  let u=(r-ACH_R)/1.8; h-=2.2*Math.exp(-u*u);
+  u=(r-STYX_R)/1.8;    h-=1.8*Math.exp(-u*u);
+  u=(r-PHL_R)/1.6;     h-=2.0*Math.exp(-u*u);
   if(r>31&&r<44){const d=angd(th,WF_TH)*r/1.4;h-=2.0*Math.exp(-d*d)*ss(42.5,41.2,r)*(1-ss(32.2,31.2,r));}
   if(r<31&&r>13){
     const p=(MB0-r)/MBP;
@@ -152,46 +153,46 @@ function H0(x,z){
   h+=0.07*(Math.sin(x*.9+z*.4)+Math.sin(z*1.1-x*.3)+Math.sin((x+z)*.5))*clamp((r-12)/2,0,1);
   return h;
 }
-const CS=0.75,HALF=168,GN=HALF*2;            // 体素边长 / 网格半宽 / 网格边长
+const CS=0.75,HALF=168,GN=HALF*2;
 const HG=new Int16Array(GN*GN),HIN=new Uint8Array(GN*GN);
 for(let j=0;j<GN;j++)for(let i=0;i<GN;i++){const cx=(i-HALF+.5)*CS,cz=(j-HALF+.5)*CS;if(Math.hypot(cx,cz)<=125){HIN[j*GN+i]=1;HG[j*GN+i]=Math.round(H0(cx,cz)/CS)}}
 function H(x,z){const i=Math.floor(x/CS)+HALF,j=Math.floor(z/CS)+HALF;if(i<0||j<0||i>=GN||j>=GN)return 0;const k=j*GN+i;return HIN[k]?HG[k]*CS:0}
 const zoneIndex=r=>{let k=0;while(k<9&&r<RB[k])k++;return k};
 
-/* ---------- 文本数据（依《神曲·地狱篇》原文情节概述） ---------- */
+
 const CIRC=[
- {zh:'地狱之门与前厅',it:'Porta · Antinferno',d:'门上铭文宣告：进入者须抛弃一切希望。门内是前厅，一生不为善也不为恶的“中立者”在此追逐一面没有标记的旗帜，被虻与黄蜂不断叮刺，血与泪流下喂养脚边的蛆。再往前是阿刻戎河，老摆渡人卡戎双眼如火圈，不肯载活人；但丁此时昏厥，不知自己如何过河。'},
- {zh:'第一圈 · 候判所',it:'Limbo',d:'未受洗的婴孩与古代的贤人没有刑罚，只有无望的渴念。这里有七重高墙环绕的“高贵城堡”，外绕一道小溪，众人如履平地般过去；城中绿草如茵，荷马、贺拉斯、奥维德、卢卡努斯迎接维吉尔，把二人纳入诗人的行列。维吉尔自己就属于这一圈。'},
- {zh:'第二圈 · 色欲',it:'Lussuria',d:'审判者米诺斯守在入口，听罪人招供后用尾巴缠绕自身——缠几圈，就送去第几圈。色欲者被无光的飓风裹挟，翻卷冲撞，永无休止。保罗与弗兰切斯卡并肩同飞，他们读兰斯洛特的故事时坠入情网。'},
- {zh:'第三圈 · 贪食',it:'Gola',d:'冰冷永恒、被诅咒的雨夹着冰雹与污水落下，罪人趴卧在臭泥之中。三头犬刻耳柏洛斯眼赤、须黑、腹大，用爪撕扯、剥皮、肢解他们。恰科在此向但丁预言佛罗伦萨的内乱。'},
- {zh:'第四圈 · 贪婪与挥霍',it:'Avarizia e Prodigalità',d:'财神普路托斯在入口含混嘶叫，被维吉尔一喝便如落帆般瘫倒。囤积者与挥霍者分成两队，各自推着沉重的巨石，沿半圆相向冲撞，互相喝骂“为何攥紧”“为何乱掷”，再折返重来。许多人头顶光秃——是教士与教皇。'},
- {zh:'第五圈 · 愤怒与怠惰',it:'Ira e Accidia',d:'斯提克斯是一片污浊的沼泽：愤怒者在泥面上互相撕咬扑打，怠惰者沉在水下，发出咕嘟的气泡。摆渡人弗莱古阿斯驾小舟载二人渡过；菲利波·阿尔詹蒂攀舟被众人围攻。远处已望见狄斯城塔楼的红光。'},
- {zh:'第六圈 · 异端 · 狄斯城',it:'Eresia · Città di Dite',d:'铁色城墙与红热的塔楼，复仇三女神立于高塔，发为青蛇，并呼唤美杜莎。堕落天使关闭城门，一位天使手持小杖前来，毫无阻拦地推开。门内是无数敞开的燃烧石棺，异端者在其中受炙；法利纳塔如蔑视地狱般自棺中挺身。'},
- {zh:'第七圈 · 暴力',it:'Violenza',d:'入口是崩塌的乱石坡，米诺陶在此狂怒啃咬自己。三环依次是：弗莱格通血河，暴君与杀人者在沸血中，人马持弓沿岸巡逻，谁浮出过限就射；中环是自杀者化成的枯黑荆树林，鹰身女妖栖于其上啄食枝叶，折断枝条会流出血与声音；内环是炽热的沙地，火片如无风山中的雪缓缓落下，渎神者仰卧、放高利贷者蹲坐、违背自然者奔走。'},
- {zh:'第八圈 · 欺诈 · 恶囊',it:'Malebolge',d:'血河在崖边化作瀑布，声如蜂群嗡鸣。怪物格吕翁——人脸、兽爪、蛇身遍布花纹、尾端带蝎刺——驮二人盘旋而下。十道同心壕沟由石桥相连，自外向内：①诱奸者与皮条客受鞭 ②谄媚者陷粪 ③买卖圣职者倒插石穴、足底焚火 ④占卜者头颈反扭 ⑤贪官在沸沥青中受钩 ⑥伪善者披镀金铅袍缓行 ⑦盗贼与毒蛇互相变形 ⑧恶谋士裹于火舌 ⑨离间者被魔鬼劈开 ⑩伪造者染病。'},
- {zh:'第九圈 · 背叛 · 科奇土斯',it:'Tradimento · Cocitoː',d:'巨人们齐腰立于“井”中，宁录吹角、厄菲阿尔忒被锁链缚身；唯有安泰俄斯未受锁，他应维吉尔之请，把二人放下井底。冰湖分四环：该隐环、安特诺尔环、托勒密环、犹大环——背叛亲族、祖国、宾客、恩主者依次冻得更深。中心是三面魔王卢西弗，红黄黑三张脸，每面下两对巨翼扇出寒风，三口分别嚼着犹大、布鲁图与卡西乌斯。二人攀着他的毛走到地心，倒转身体，沿隧道出去。'},
+ {en:'The Gate and Vestibule',it:'Porta · Antinferno',d:'The inscription bids all who enter abandon hope. Beyond it, souls who chose neither good nor evil chase a blank banner while insects sting them. On the Acheron, Charon refuses passage to a living man. Dante faints before the crossing.'},
+ {en:'Circle I · Limbo',it:'Limbo',d:'The unbaptized and the virtuous ancients suffer no torment except longing without hope. Across a stream, seven walls enclose a green meadow. Homer, Horace, Ovid and Lucan welcome Virgil, who himself belongs here.'},
+ {en:'Circle II · Lust',it:'Lussuria',d:'Minos hears each confession and coils his tail to assign a circle. An endless, sunless storm sweeps the lovers along. Paolo and Francesca, who fell in love reading of Lancelot, drift together.'},
+ {en:'Circle III · Gluttony',it:'Gola',d:'Cold rain and hail fall without end. Cerberus claws the souls lying in the foul mud with his three mouths baying above them. Here Ciacco foretells civil strife in Florence.'},
+ {en:'Circle IV · Avarice and Prodigality',it:'Avarizia e Prodigalità',d:'Plutus cries out until Virgil silences him. Hoarders and spendthrifts roll great weights around opposing half-circles, colliding and accusing one another before turning back.'},
+ {en:'Circle V · Wrath and Sullenness',it:'Ira e Accidia',d:'The wrathful tear at each other on the surface of the Styx; the sullen lie submerged, their words rising as bubbles. Phlegyas ferries the poets past Filippo Argenti toward the red towers of Dis.'},
+ {en:'Circle VI · Heresy',it:'Eresia · Città di Dite',d:'Furies summon Medusa above the iron walls of Dis. A heavenly messenger opens the gate with a wand. Inside, heretics lie in open, burning tombs; Farinata rises from his as if Hell itself were beneath his notice.'},
+ {en:'Circle VII · Violence',it:'Violenza',d:'Beyond the Minotaur, centaurs patrol a river of boiling blood. Harpies feed in a wood where broken branches bleed and speak. On the inner ring, flakes of fire settle on burning sand.'},
+ {en:'Circle VIII · Fraud',it:'Malebolge',d:'Geryon carries the poets down to Malebolge. Stone bridges cross ten concentric ditches. Each holds a different kind of fraud, from the flatterers sunk in filth to the counselors hidden in flames.'},
+ {en:'Circle IX · Treachery',it:'Tradimento · Cocitoː',d:'Antaeus lowers the travelers to Cocytus. Four rings of ice hold the betrayers of kin, country, guests and benefactors. At the center, Lucifer beats six wings and chews Judas, Brutus and Cassius. The poets climb past him and turn toward the stars.'},
 ];
-const DITCH=['① 诱奸者与皮条客 —— 长角魔鬼挥鞭驱赶','② 谄媚者 —— 沉陷在粪污之中','③ 买卖圣职者 —— 倒插石穴，足底燃火','④ 占卜者与术士 —— 头颈反扭，泪落脊背','⑤ 贪官污吏 —— 沸腾的沥青，魔爪钩叉','⑥ 伪善者 —— 镀金铅袍，缓缓行走','⑦ 盗贼 —— 毒蛇缠身，彼此变形','⑧ 恶谋士 —— 每道火舌里藏着一个灵魂','⑨ 离间者 —— 被魔鬼挥剑劈开','⑩ 伪造者 —— 疥癣、水肿与高热'];
+const DITCH=['1. Panderers and seducers are driven on by whips.','2. Flatterers sink in filth.','3. Simoniacs stand headfirst in stone holes, their feet ablaze.','4. Diviners walk with their heads twisted backward.','5. Corrupt officials hide in boiling pitch beneath the hooks of devils.','6. Hypocrites trudge in gilded cloaks of lead.','7. Thieves exchange shapes with serpents.','8. Each flame conceals a fraudulent counselor.','9. Sowers of discord are cut apart by a sword.','10. Falsifiers suffer from fever, dropsy and scabs.'];
 function subZone(k,r,th){
-  if(k===0){ if(r>108)return'幽暗的森林 · 三兽出没的山脚'; if(r>GATE_R-1.5)return'地狱之门'; if(r>97.4)return'前厅 · 中立者追逐旗帜'; if(r>93.6)return'阿刻戎河 · 卡戎的渡口'; return'前厅边缘'}
-  if(k===1) return Math.hypot(r*Math.cos(th)-85*Math.cos(CASTLE_TH),r*Math.sin(th)-85*Math.sin(CASTLE_TH))<5.2?'高贵城堡 · 七重墙与绿茵':'候判所 · 无刑罚的叹息平原';
-  if(k===2) return '无光的飓风 · 米诺斯守门';
-  if(k===3) return '冰雨、冰雹与污泥 · 刻耳柏洛斯';
-  if(k===4) return '两队人推石相撞 · 普路托斯';
-  if(k===5) return '斯提克斯沼泽 · 弗莱古阿斯之舟';
-  if(k===6) return r>DIS_R?'狄斯城 · 城门之外':'狄斯城内 · 燃烧的石棺';
-  if(k===7){ if(r>39.5)return'第一环 · 弗莱格通血河（对他人施暴）'; if(r>35.5)return'第二环 · 自杀者的森林（对己施暴）'; return'第三环 · 燃烧的沙地（对神与自然施暴）'}
-  if(k===8){ const p=(MB0-r)/MBP; if(p>0&&p<10) return DITCH[Math.floor(p)]; return'恶囊 · 沟间的石脊'}
-  if(r>ICE[0]) return'巨人之井';
-  if(r>ICE[1]) return'该隐环 · 背叛亲族（颈以下冻结，头垂向下）';
-  if(r>ICE[2]) return'安特诺尔环 · 背叛祖国（面朝上，泪冻成冰）';
-  if(r>ICE[3]) return'托勒密环 · 背叛宾客（仰卧，眼泪被冰封住）';
-  if(r>ICE[4]) return'犹大环 · 背叛恩主（整个人封在冰里）';
-  return'地心 · 卢西弗';
+  if(k===0){ if(r>108)return'The dark wood · Three beasts at the foot of the hill'; if(r>GATE_R-1.5)return'The Gate of Hell'; if(r>97.4)return'Vestibule · The uncommitted chase a banner'; if(r>93.6)return'Acheron · The ferry crossing'; return'Edge of the vestibule'}
+  if(k===1) return Math.hypot(r*Math.cos(th)-85*Math.cos(CASTLE_TH),r*Math.sin(th)-85*Math.sin(CASTLE_TH))<5.2?'The noble castle · Seven walls around a meadow':'Limbo · The plain of sighs';
+  if(k===2) return 'The dark whirlwind · Minos at the gate';
+  if(k===3) return 'Cold rain, hail and mud · Cerberus';
+  if(k===4) return 'The clashing weights · Plutus';
+  if(k===5) return 'Marsh of Styx · The boat of Phlegyas';
+  if(k===6) return r>DIS_R?'Outside the gates of Dis':'Inside Dis · The burning tombs';
+  if(k===7){ if(r>39.5)return'Outer ring · The Phlegethon, river of blood'; if(r>35.5)return'Middle ring · The wood of the suicides'; return'Inner ring · The burning sands'}
+  if(k===8){ const p=(MB0-r)/MBP; if(p>0&&p<10) return DITCH[Math.floor(p)]; return'Malebolge · Ridge between ditches'}
+  if(r>ICE[0]) return'The Well of Giants';
+  if(r>ICE[1]) return'Caina · Traitors to kin bow their heads above the ice';
+  if(r>ICE[2]) return'Antenora · Traitors to country weep frozen tears';
+  if(r>ICE[3]) return'Ptolomea · Traitors to guests lie face up in the ice';
+  if(r>ICE[4]) return'Judecca · Traitors to benefactors are wholly encased in ice';
+  return'Lucifer at the center of the Earth';
 }
 
 /* ====================================================================
-   渲染器 / 场景 / 灯光
+
 ==================================================================== */
 const cv=$('gl');
 const renderer=new THREE.WebGLRenderer({canvas:cv,antialias:true,powerPreference:'high-performance'});
@@ -221,7 +222,7 @@ function inst(geo,mat,n,fn){const m=new THREE.InstancedMesh(geo,mat,n),o=new THR
 let seed=7;const rnd=()=>{seed=(seed*16807)%2147483647;return(seed-1)/2147483646};
 const rr=(a,b)=>a+(b-a)*rnd();
 
-/* ---------- 地形 ---------- */
+
 const lights=[];
 const RIDGE=new THREE.Color(0x4a4048);
 function zoneColor(r,th,c){
@@ -275,11 +276,11 @@ let terrain;
   }
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(nor,3));g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));g.setIndex(idx);
   terrain=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));terrain.userData.noVox=true;scene.add(terrain);
-  // 地壳外壳
+
   const pts=SHELL.map(p=>new THREE.Vector2(p[0],p[1]));
   scene.add(new THREE.Mesh(new THREE.LatheGeometry(pts,96),new THREE.MeshLambertMaterial({color:0x2e1c16,side:THREE.DoubleSide})));
 })();
-// 剖面（波提切利图中的剖开地层）
+
 let cap;
 (function(){
   const pos=[],col=[],idx=[],c=new THREE.Color(),earth=new THREE.Color(0x4a2c1c),deep=new THREE.Color(0x1a0f0c),crust=new THREE.Color();
@@ -294,7 +295,7 @@ let cap;
     for(let t=0;t<3;t++){const p0=v+t,p1=v+t+1,p2=v+4+t,p3=v+4+t+1;idx.push(p0,p1,p2,p2,p1,p3)}
     v+=8;
   }
-  // 地心隧道与列特河（出口）
+
   const base=v;
   const tq=[[-0.9,FLOOR,0x070405],[0.9,FLOOR,0x070405],[-0.9,SHELLB,0x070405],[0.9,SHELLB,0x070405],[-0.18,FLOOR,0x5f9fd8],[0.18,FLOOR,0x5f9fd8],[-0.18,SHELLB,0x5f9fd8],[0.18,SHELLB,0x5f9fd8]];
   tq.forEach(t=>{pos.push(t[0],t[1],-0.02);c.setHex(t[2]);col.push(c.r,c.g,c.b)});
@@ -303,20 +304,20 @@ let cap;
   cap=new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.DoubleSide}));cap.userData.noVox=true;cap.visible=false;scene.add(cap);
 })();
 
-/* ---------- 水体 ---------- */
+
 const waters=[];
 function ringWater(a,b,y,color,op,em){const m=new THREE.Mesh(new THREE.RingGeometry(a,b,160,1),new THREE.MeshPhongMaterial({color,emissive:em||0,transparent:true,opacity:op,shininess:60,side:THREE.DoubleSide}));m.rotation.x=-Math.PI/2;m.position.y=y;scene.add(m);waters.push(m);return m}
-ringWater(93.2,97.8,-0.9,0x16212c,.88);                                   // 阿刻戎
-ringWater(50.6,56.4,-23.95,0x2f4a3a,.9);                                 // 斯提克斯
-ringWater(38.6,43.4,-35.15,0xa01a10,.92,0x4a0804);                        // 弗莱格通
+ringWater(93.2,97.8,-0.9,0x16212c,.88);
+ringWater(50.6,56.4,-23.95,0x2f4a3a,.9);
+ringWater(38.6,43.4,-35.15,0xa01a10,.92,0x4a0804);
 (function(){const m=new THREE.Mesh(new THREE.PlaneGeometry(10.4,2.1),new THREE.MeshPhongMaterial({color:0xa01a10,emissive:0x4a0804,transparent:true,opacity:.92}));m.rotation.x=-Math.PI/2;m.rotation.z=WF_TH;m.position.set(36.4*Math.cos(WF_TH),-35.6,36.4*Math.sin(WF_TH));
   m.rotation.set(-Math.PI/2,0,0);const gp=new THREE.Group();gp.add(m);gp.rotation.y=-WF_TH;gp.position.set(36.4*Math.cos(WF_TH),0,36.4*Math.sin(WF_TH));m.position.set(0,-35.15,0);scene.add(gp)})();
-// 沥青沟（第五沟）与冰层透明罩（犹大环）
+
 (function(){const p=4,r1=MB0-p*MBP,r0=MB0-(p+1)*MBP;ringWater(r0+.15,r1-.15,H(MB0-4.5*MBP,0)+.75,0x050404,.97);})();
 (function(){const m=ringWater(ICE[4]+.02,ICE[3],FLOOR+0.7,0xbfe4ff,.42);m.material.shininess=120})();
 
 /* ====================================================================
-   角色与怪物构件
+
 ==================================================================== */
 function humanoid(o){
   const g=new THREE.Group(),rm=L(o.robe),ud={};
@@ -331,7 +332,7 @@ function humanoid(o){
 }
 function walkAnim(g,ph,amp){const u=g.userData;if(!u.aL)return;u.aL.rotation.x=Math.sin(ph)*amp;u.aR.rotation.x=-Math.sin(ph)*amp;u.lL.rotation.x=-Math.sin(ph)*amp;u.lR.rotation.x=Math.sin(ph)*amp}
 function horn(g,y,s){g.userData.noVox=false;for(const k of[-1,1]){const h=new THREE.Mesh(new THREE.ConeGeometry(.07*s,.45*s,6),L(0xeeeadd));h.position.set(k*.17*s,y,0);h.rotation.z=-k*.5;g.add(h)}}
-function beast(o){ // 四足兽
+function beast(o){
   const g=new THREE.Group(),m=L(o.color);
   const body=new THREE.Mesh(new THREE.BoxGeometry(2.2,.9,.9),m);body.position.y=1.0;g.add(body);
   const head=new THREE.Mesh(new THREE.BoxGeometry(.7,.6,.6),m);head.position.set(1.4,1.25,0);g.add(head);
@@ -346,18 +347,18 @@ function flame(x,y,z,s,col){const sp=new THREE.Sprite(new THREE.SpriteMaterial({
 function glowLight(x,y,z,col,int,dist){const l=new THREE.PointLight(col,int,dist);l.position.set(x,y,z);scene.add(l);lights.push(l);return l}
 
 /* ====================================================================
-   场景搭建：自外而内
+
 ==================================================================== */
-// —— 外界：幽暗的森林、三兽、山丘、耶路撒冷
+
 inst(new THREE.ConeGeometry(1.3,5,6),L(0x1a2b1a),110,(i,o)=>{const r=rr(106,121),th=rnd()*TAU,s=rr(.8,1.7);const[x,z]=polar(r,th);o.position.set(x,2.5*s,z);o.scale.set(s,s,s)});
 inst(new THREE.ConeGeometry(.9,3.2,5),L(0x142414),70,(i,o)=>{const r=rr(104,120),th=rnd()*TAU;const[x,z]=polar(r,th);o.position.set(x,1.6,z)});
-(function(){ // 被朝阳照亮的山丘（Canto I）
+(function(){
   const hill=new THREE.Mesh(new THREE.ConeGeometry(11,9,10),L(0x6f6a3c));put(hill,118,0.9,4.4);scene.add(hill);
   const sun=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:0xffe9a0,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));sun.position.copy(hill.position).add(new THREE.Vector3(6,9,0));sun.scale.set(16,16,1);scene.add(sun);
   glowLight(hill.position.x,hill.position.y+8,hill.position.z,0xffd890,1.1,45);
   const lonza=beast({color:0xc9a24a,scale:.8}),leone=beast({color:0x9a6a2a,scale:1.15}),lupa=beast({color:0x77777a,scale:.9});
   [[lonza,111,0.62],[leone,111.5,0.16],[lupa,110.5,-0.28]].forEach(a=>{put(a[0],a[1],a[2]);a[0].rotation.y=-a[2]+Math.PI*0.95;scene.add(a[0])});
-  // 耶路撒冷（地狱漏斗正对其下）
+
   const g=new THREE.Group();const wm=L(0xb9a47a);
   const base=new THREE.Mesh(new THREE.BoxGeometry(12,2.4,9),wm);base.position.y=1.2;g.add(base);
   const dome=new THREE.Mesh(new THREE.SphereGeometry(2.6,12,8,0,TAU,0,Math.PI/2),L(0xd9b84a));dome.position.set(0,2.4,0);g.add(dome);
@@ -365,7 +366,7 @@ inst(new THREE.ConeGeometry(.9,3.2,5),L(0x142414),70,(i,o)=>{const r=rr(104,120)
   put(g,114,3.45);scene.add(g);
 })();
 
-// —— 地狱之门
+
 (function(){
   const g=new THREE.Group(),sm=L(0x5a4638);
   for(const k of[-4,4]){const p=new THREE.Mesh(new THREE.BoxGeometry(1.5,9,1.8),sm);p.position.set(k,4.5,0);g.add(p)}
@@ -374,14 +375,14 @@ inst(new THREE.ConeGeometry(.9,3.2,5),L(0x142414),70,(i,o)=>{const r=rr(104,120)
   const[gx,gz]=polar(GATE_R,RA[0]);flame(gx+Math.sin(RA[0])*-4,H(gx,gz)+2,gz+Math.cos(RA[0])*4,3);flame(gx+Math.sin(RA[0])*4,H(gx,gz)+2,gz-Math.cos(RA[0])*4,3);
   glowLight(gx,H(gx,gz)+5,gz,0xff8a40,1.5,40);
 })();
-// —— 前厅：中立者追逐无字之旗，虻与黄蜂叮刺
+
 const neutrals=[];
 (function(){
   for(let i=0;i<14;i++){const h=humanoid({robe:0x6a6258,skin:0xc8b49a,scale:.75});scene.add(h);neutrals.push({g:h,a:i*0.07});}
   const fl=new THREE.Mesh(new THREE.PlaneGeometry(1.4,1),new THREE.MeshLambertMaterial({color:0xf0f0f0,side:THREE.DoubleSide}));const pole=new THREE.Mesh(new THREE.CylinderGeometry(.04,.04,3.2,5),L(0x443322));
   const flag=new THREE.Group();flag.add(pole);fl.position.set(.7,1.2,0);flag.add(fl);pole.position.y=1.6;scene.add(flag);neutrals.flag=flag;
 })();
-// —— 卡戎与渡船
+
 let charon;
 (function(){
   const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(4.4,.7,1.5),L(0x3a2a1c));hull.position.y=.2;g.add(hull);
@@ -393,29 +394,29 @@ let charon;
   const[x,z]=polar(ACH_R,RA[0]+.55);flame(x,H(x,z)+2.6,z,1.6,0xff7a30);
 })();
 
-// —— 第一圈：贵人堡（城墙、角楼、城门、主塔、护城河）与站着的诗人和贵人
+
 (function(){
   const cx=85*Math.cos(CASTLE_TH),cz=85*Math.sin(CASTLE_TH),gy=H(cx,cz),thr=-CASTLE_TH-Math.PI/2;
   const G=new THREE.Group();G.position.set(cx,gy,cz);G.rotation.y=thr;G.userData.vs=.25;scene.add(G);
   const st=L(0xb8ad8f),sd=L(0x8f856c),red=L(0xa83a2a),blue=L(0x35507a),wood=L(0x6a4a2a),dark=B(0x1a1410),gold=L(0xe0b040);
   const bx=(w,h,d,x,y,z,mat,par)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);m.position.set(x,y+h/2,z);(par||G).add(m);return m};
-  // 草坪与护城河
+
   bx(10.8,.06,6.6,0,0,0,L(0x6cc05a));
   const wm=new THREE.MeshPhongMaterial({color:0x3a6fa0,transparent:true,opacity:.85});
   const strip=(w,d,x,z)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),wm);m.rotation.x=-Math.PI/2;m.position.set(x,.08,z);G.add(m)};
   strip(13.6,.8,0,3.7);strip(13.6,.8,0,-3.7);strip(.8,8.2,6.4,0);strip(.8,8.2,-6.4,0);
   for(const sx of[-1,1])bx(1.4,.16,1.9,sx*6.4,0,0,wood);
-  // 幕墙与垛口
+
   for(const sz of[-1,1]){bx(10.4,2.2,.5,0,0,sz*2.2,st);for(let i=-6;i<=6;i++)bx(.45,.5,.5,i*.8,2.2,sz*2.2,st)}
   for(const sx of[-1,1]){for(const sz of[-1,1]){bx(.5,2.2,1.6,sx*5,0,sz*1.7,st);for(let k=0;k<2;k++)bx(.5,.5,.45,sx*5,2.2,sz*(1.1+k*1.0),st)}
     bx(.7,1.0,1.8,sx*5,2.2,0,sd);bx(.5,.3,1.8,sx*5,3.2,0,st)}
-  // 角楼
+
   for(const sx of[-1,1])for(const sz of[-1,1]){
     const t=new THREE.Mesh(new THREE.CylinderGeometry(.85,.95,4.2,12),sd);t.position.set(sx*5,2.1,sz*2.2);G.add(t);
     const c=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.0,.5,12),st);c.position.set(sx*5,4.45,sz*2.2);G.add(c);
     const r=new THREE.Mesh(new THREE.ConeGeometry(1.2,1.9,12),(sx*sz>0)?red:blue);r.position.set(sx*5,5.65,sz*2.2);G.add(r);
     bx(.12,.55,.1,sx*5+sx*.0,2.4,sz*(2.2+.9),dark);bx(.1,.55,.12,sx*5+sx*.9,2.4,sz*2.2,dark)}
-  // 主楼与塔
+
   bx(3.4,4.2,1.8,0,0,-1.3,st);
   for(let i=-3;i<=3;i++){bx(.4,.45,.4,i*.5,4.2,-.5,st);bx(.4,.45,.4,i*.5,4.2,-2.1,st)}
   for(const sx of[-1,1])for(const k of[-.2,-1.3,-2.1])bx(.4,.45,.4,sx*1.5,4.2,k,st);
@@ -425,17 +426,17 @@ let charon;
   bx(.7,1.2,.12,0,0,-.38,wood);
   for(const x of[-1.1,1.1])bx(.35,.6,.1,x,1.9,-.39,dark);
   for(const x of[-.7,.7])bx(.3,.5,.1,x,4.6,-.54,dark);
-  // 墙上的旗
+
   [[-3,1,red],[3,1,blue],[-3,-1,blue],[3,-1,red]].forEach(a=>bx(.5,1.1,.05,a[0],.8,a[1]*1.92,a[2]));
   glowLight(cx,gy+4,cz,0xdce8ff,1.3,26);
-  // 站着的人：四位诗人、守门卫士、桥外的贵人
+
   const stand=[];
   const person=(lx,lz,ry,robe,o)=>{const h=humanoid(Object.assign({robe,skin:0xe0c8a8,scale:.95},o||{}));h.position.set(lx,.03,lz);h.rotation.y=ry;G.add(h);stand.push({h,ry,i:stand.length});return h};
   [[-3.1,1.55,Math.PI+.4,0xb0a070],[-1.1,1.7,Math.PI-.3,0x8a98a8],[1.2,1.6,Math.PI+.2,0x9a7a60],[3.2,1.55,Math.PI-.5,0x7a8a6a]].forEach(p=>person(p[0],p[1],p[2],p[3],{laurel:true}));
   for(const sx of[-1,1])for(const sz of[-1,1]){const h=person(sx*4.0,sz*1.35,sx>0?Math.PI/2:-Math.PI/2,0x5a6a8a,{scale:1.0});const sp=new THREE.Mesh(new THREE.BoxGeometry(.08,2.7,.08),wood);sp.position.set(.4,1.3,.25);h.add(sp);const tip=new THREE.Mesh(new THREE.ConeGeometry(.12,.35,4),L(0xd8d8e0));tip.position.set(.4,2.8,.25);h.add(tip)}
   [[-8,2.4,2.5,0xa87a60],[-8.9,-1.9,1.2,0x7a6a98],[8,-2.4,-.6,0x8a7a58],[8.9,2.0,-2.2,0x6a8a78]].forEach(p=>person(p[0],p[1],p[2],p[3]));
   anims.push(t=>{stand.forEach(s=>{s.h.rotation.y=s.ry+Math.sin(t*.5+s.i*1.7)*.1;const u=s.h.userData;if(u.aR){u.aR.rotation.x=Math.sin(t*.9+s.i)*.06;u.aL.rotation.x=-Math.sin(t*.9+s.i)*.06}})});
-  // 碰撞：幕墙、角楼、主楼（城门可以穿过）
+
   const co=Math.cos(thr),si=Math.sin(thr);
   castleHit=(x,z)=>{const dx=x-cx,dz=z-cz;if(dx*dx+dz*dz>200)return false;
     const lx=dx*co-dz*si,lz=dx*si+dz*co,ax=Math.abs(lx),az=Math.abs(lz);
@@ -444,11 +445,11 @@ let charon;
     if(Math.hypot(ax-5,az-2.2)<1.0)return true;
     if(ax<1.8&&lz<-.35&&lz>-2.25)return true;
     return false};
-  // 无刑罚的叹息之魂
+
   for(let i=0;i<46;i++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:soulTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,opacity:.75}));const r=rr(80.8,89.2),th=rnd()*TAU;const[x,z]=polar(r,th);if(Math.hypot(x-cx,z-cz)<8.4)continue;sp.position.set(x,H(x,z)+rr(.9,2.2),z);sp.scale.set(1.2,1.8,1);scene.add(sp);anims.push(t=>{sp.position.y+=Math.sin(t*1.3+x)*.0025})}
 })();
 
-// —— 第二圈：米诺斯与飓风
+
 let minos;
 (function(){
   const g=new THREE.Group();const m=humanoid({robe:0x2d2530,skin:0x6a8a5a,scale:2.1});horn(m,1.62,1);g.add(m);
@@ -457,7 +458,7 @@ let minos;
   put(g,77.4,RA[1]-.42);g.rotation.y=-RA[1]+.4;scene.add(g);minos=g;
   glowLight(g.position.x,g.position.y+4,g.position.z,0x9a7aff,.9,26);
 })();
-// —— 第三圈：刻耳柏洛斯（三头犬，头朝向圈内的切线方向，不再埋进崖壁）与泥中的罪人
+
 let cerb;
 (function(){
   const g=new THREE.Group(),m=L(0x3a2a1e),md=L(0x241912),ml=L(0x57412e),tg=L(0xc0505a),tw=L(0xf0ece0),eye=B(0xff3a1a);
@@ -479,7 +480,7 @@ let cerb;
   g.scale.setScalar(1.3);g.userData.vs=.3;
   const a0=RA[2]-.38;put(g,69.4,a0);g.rotation.y=-a0-Math.PI/2;scene.add(g);cerb=g;
   anims.push(t=>{heads.forEach(h=>{h.hg.rotation.y=h.k*.35+Math.sin(t*1.3+h.k*2)*.14;h.hg.rotation.z=Math.sin(t*1.9+h.k)*.07;h.jaw.rotation.z=-.22-.18*(.5+.5*Math.sin(t*2.4+h.k*1.7))})});
-  // 泥中躺着的罪人
+
   const mud=L(0x2b2014),placed=[];
   for(let i=0,tries=0;i<14&&tries<400;tries++){
     const a=rnd()*TAU,r=rr(67.6,70.6);
@@ -494,7 +495,7 @@ let cerb;
     anims.push(t=>{if(u.aR){u.aR.rotation.x=Math.sin(t*.9+i)*.5-(up?1.0:-1.0)*.0;u.aL.rotation.x=Math.sin(t*.8+i*2)*.4;u.lL.rotation.x=Math.sin(t*.7+i)*.2}h.position.y=y+(up?.35:.28)+Math.sin(t*1.1+i)*.03});
     i++;
   }
-  // 第二圈：飓风中被吹得到处跑的灵魂
+
   const winds=[];
   for(let i=0;i<18;i++){
     const fly=i%2===0,pv=new THREE.Group(),h=humanoid({robe:[0xa86a8a,0x8a6aa8,0xc08a9a,0x7a7ab8][i%4],skin:0xe0c0b0,scale:.8});pv.add(h);scene.add(pv);
@@ -507,7 +508,7 @@ let cerb;
     else{q.h.position.y=Math.abs(Math.sin(t*7+q.ph))*.25;q.pv.rotation.y=Math.atan2(dx,dz)+Math.sin(t*1.7+q.ph)*.3;q.h.rotation.set(.55,0,0);walkAnim(q.h,t*12+q.ph,1.0);const u=q.h.userData;u.aL.rotation.z=.9;u.aR.rotation.z=-.9}
   })});
 })();
-// —— 第四圈：普路托斯与两队推石者
+
 const rollers=[];let plutus;
 (function(){
   const p=humanoid({robe:0x201c1c,skin:0x7a5a40,scale:2.1});horn(p,1.6,1);const[x,z]=polar(61.4,RA[3]-.35);p.position.set(x,H(x,z),z);p.rotation.y=-RA[3]+.4;scene.add(p);plutus=p;
@@ -519,7 +520,7 @@ const rollers=[];let plutus;
     rollers.push({rock,men,grp,A0});
   }
 })();
-// —— 第五圈：斯提克斯、弗莱古阿斯之舟、互斗的愤怒者
+
 let phleg;const bubbles=[];
 (function(){
   const g=new THREE.Group();const hull=new THREE.Mesh(new THREE.BoxGeometry(3.6,.6,1.3),L(0x3c2a1c));hull.position.y=.15;g.add(hull);
@@ -530,7 +531,7 @@ let phleg;const bubbles=[];
     for(const k of[0,1]){const m=humanoid({robe:0x6a5a4a,skin:0xc8a888,scale:.85});m.position.set(a+k*.8,-24.0-.65,b+Math.sin(i)*.2);m.rotation.y=i+k*3;m.rotation.x=.9;scene.add(m);anims.push(t=>{m.rotation.x=.9+Math.sin(t*3+i+k)*.25})}}
 })();
 
-// —— 第六圈：狄斯城（铁色红热城墙与塔楼）、三位复仇女神、开门的天使、燃烧的石棺
+
 let furies,messenger;
 (function(){
   const wm=L(0x7c3326,{emissive:0x2a0a05}),gapA=RA[5];
@@ -539,26 +540,26 @@ let furies,messenger;
   const tw=[];for(let i=0;i<30;i++){const a=gapA+(i+.5)*TAU/30;tw.push(a)}
   tw.forEach((a,i)=>{const[x,z]=polar(DIS_R,a),y=H(x,z);const t=new THREE.Mesh(new THREE.CylinderGeometry(1.1,1.3,10,8),wm);t.position.set(x,y+5,z);scene.add(t);const c=new THREE.Mesh(new THREE.ConeGeometry(1.5,2.6,8),L(0x3a0d0a));c.position.set(x,y+11.3,z);scene.add(c);flame(x,y+8.4,z,2.4)});
   glowLight(...polar(DIS_R,gapA+.3).flatMap((v,i)=>i?[v]:[v,-22]),0xff5a28,1.7,34);
-  // 三女神立于高塔
+
   const f=new THREE.Group();const[tx,tz]=polar(DIS_R,tw[0]);
   for(let i=0;i<3;i++){const h=humanoid({robe:0x6a1010,skin:0xcaa890,scale:1.0});h.userData.noVox=false;h.position.set((i-1)*1.0,0,0);f.add(h);
     for(let k=0;k<6;k++){const sn=new THREE.Mesh(new THREE.ConeGeometry(.04,.45,5),L(0x4fa23a));sn.position.set(h.position.x+Math.cos(k)*.14,1.62,Math.sin(k)*.14);sn.rotation.set(Math.sin(k)*.8,0,Math.cos(k)*.8);f.add(sn)}}
   f.position.set(tx,H(tx,tz)+10.3,tz);scene.add(f);furies=f;
-  // 天使
+
   const m=new THREE.Group();const an=humanoid({robe:0xf6f2e0,skin:0xf5dcc0,scale:1.3});m.add(an);
   for(const k of[-1,1]){const w=new THREE.Mesh(wingShape(),new THREE.MeshBasicMaterial({color:0xfff6c8,side:THREE.DoubleSide,transparent:true,opacity:.85}));w.scale.set(.32*k,.32,.32);w.position.set(0,1.6,-.15);w.rotation.y=k>0?Math.PI*0.5:-Math.PI*0.5;m.add(w)}
   const rod=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.4,5),B(0xfff2b0));rod.position.set(.4,1.1,.2);m.add(rod);
   put(m,DIS_R+1.5,gapA-.02,0);m.rotation.y=-gapA-Math.PI/2+Math.PI;scene.add(m);messenger=m;
   glowLight(m.position.x,m.position.y+2.5,m.position.z,0xfff6d0,1.4,20);
-  // 敞口的燃烧石棺
+
   const open=[];for(let i=0;i<46;i++){const r=rr(44.8,46.8),th=rnd()*TAU;if(Math.abs(angd(th,RA[6]))<.18)continue;open.push([r,th])}
   inst(new THREE.BoxGeometry(2.0,.7,.9),L(0x2a2220),open.length,(i,o)=>{const[x,z]=polar(open[i][0],open[i][1]);o.position.set(x,H(x,z)+.3,z);o.rotation.y=rnd()*3});
   open.forEach(([r,th],i)=>{const[x,z]=polar(r,th);if(i%2===0)flame(x,H(x,z)+1.2,z,1.5)});
-  // 异端者（法利纳塔自棺中挺身）
+
   const fa=humanoid({robe:0x3a2a2a,skin:0xc8a888,scale:1.0});put(fa,45.6,RA[5]-1.4,.8);scene.add(fa);
 })();
 
-// —— 第七圈：米诺陶与乱石、人马、血河、自杀者森林与鹰身女妖、火片雨沙地
+
 let mino;const centaurs=[];
 (function(){
   const g=new THREE.Group(),m=L(0x4f3322);
@@ -566,28 +567,28 @@ let mino;const centaurs=[];
   const head=new THREE.Mesh(new THREE.SphereGeometry(.6,10,8),m);head.position.set(0,3.9,.2);g.add(head);horn(head,.5,1.7);head.children.forEach(c=>c.position.y=.45);
   for(const k of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.6,1.4,.6),m);l.position.set(k*.55,.7,0);g.add(l);const a=new THREE.Mesh(new THREE.BoxGeometry(.45,1.7,.45),m);a.position.set(k*1.4,2.3,.2);a.rotation.z=k*.25;g.add(a)}
   g.scale.setScalar(1.5);put(g,42.2,RA[6]-.42);g.rotation.y=-RA[6]+1.9;scene.add(g);mino=g;
-  // 崩塌的乱石坡
+
   inst(new THREE.DodecahedronGeometry(1,0),L(0x4a4038),90,(i,o)=>{const r=rr(41.5,46.5),th=RA[6]+rr(-.2,.2),s=rr(.4,1.5),[x,z]=polar(r,th);o.position.set(x,H(x,z)+s*.3,z);o.scale.set(s,s*rr(.6,1),s);o.rotation.set(rnd()*3,rnd()*3,rnd()*3)});
-  // 人马沿血河巡弋
+
   for(let i=0;i<6;i++){const c=new THREE.Group();const bm=L(0x6a4a30);const bd=new THREE.Mesh(new THREE.BoxGeometry(2.1,.9,.8),bm);bd.position.y=1.15;c.add(bd);
     for(const x of[-.8,.8])for(const z of[-.28,.28]){const l=new THREE.Mesh(new THREE.BoxGeometry(.2,1.0,.2),bm);l.position.set(x,.5,z);c.add(l)}
     const tor=humanoid({robe:0x7a5a3a,skin:0xd9b890,scale:1.1});tor.userData.noVox=false;tor.position.set(.9,.75,0);tor.children[0].scale.set(1,.55,1);c.add(tor);
     const bow=new THREE.Mesh(new THREE.TorusGeometry(.55,.03,5,12,Math.PI),L(0x3a2a18));bow.position.set(1.4,1.7,.3);bow.rotation.set(0,Math.PI/2,Math.PI/2);c.add(bow);
     const th0=RA[6]+.9+i*.85,r0=43.4;put(c,r0,th0);c.rotation.y=-th0+Math.PI;scene.add(c);centaurs.push({c,th0,r0})}
-  // 自杀者的森林：无叶、扭曲、漆黑的树
+
   const tm=L(0x1f1912);
   inst(new THREE.ConeGeometry(.5,3.6,5),tm,110,(i,o)=>{const r=rr(35.9,39.2),th=rnd()*TAU,[x,z]=polar(r,th);o.position.set(x,H(x,z)+1.7,z);o.rotation.set(rr(-.4,.4),rnd()*3,rr(-.4,.4))});
   inst(new THREE.CylinderGeometry(.06,.1,2.2,4),tm,260,(i,o)=>{const r=rr(35.8,39.3),th=rnd()*TAU,[x,z]=polar(r,th);o.position.set(x,H(x,z)+rr(1.6,3.2),z);o.rotation.set(rr(-1.1,1.1),rnd()*3,rr(-1.1,1.1))});
-  // 鹰身女妖：人面、羽腹、宽翼
+
   for(let i=0;i<8;i++){const h=new THREE.Group();const bd=new THREE.Mesh(new THREE.SphereGeometry(.55,8,6),L(0x3a3a46));bd.scale.set(1,1.2,1);h.add(bd);
     const hd=new THREE.Mesh(new THREE.SphereGeometry(.28,8,8),L(0xc8a890));hd.position.set(0,.8,.18);h.add(hd);
     for(const k of[-1,1]){const w=new THREE.Mesh(wingShape(),new THREE.MeshLambertMaterial({color:0x2a2a38,side:THREE.DoubleSide}));w.scale.set(.2*k,.2,.2);w.rotation.set(.1,k>0?0:Math.PI,.3);w.position.set(0,.4,0);h.add(w)}
     put(h,rr(36.3,38.8),rnd()*TAU,3.3);scene.add(h);anims.push(t=>{h.position.y+=Math.sin(t*2.1+i)*.003})}
-  // 沙地上渎神者、放贷者与奔走者
+
   for(let i=0;i<26;i++){const m=humanoid({robe:0xa87a48,skin:0xd0a070,scale:.8});const r=rr(32.8,35.2),th=rnd()*TAU;put(m,r,th,.1);m.rotation.set(i%3===0?-1.4:0,rnd()*6,0);if(i%3===1)m.rotation.set(0,rnd()*6,0);scene.add(m)}
 })();
 
-// —— 格吕翁
+
 let geryon;
 (function(){
   const g=new THREE.Group();
@@ -601,41 +602,41 @@ let geryon;
   for(const k of[-1,1]){const l=new THREE.Mesh(new THREE.BoxGeometry(.4,.6,.9),L(0x7a5a3a));l.position.set(k*1.1,1.4,1.4);g.add(l)}
   put(g,33.8,GER_TH,.5);g.rotation.y=-GER_TH+Math.PI/2+.3;scene.add(g);geryon=g;
 })();
-// 弗莱格通瀑布
+
 let wf;
 (function(){const n=240,a=new Float32Array(n*3);const geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.BufferAttribute(a,3));
   const m=new THREE.Points(geo,new THREE.PointsMaterial({size:.9,color:0xff4a2a,map:dotTex,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.frustumCulled=false;scene.add(m);
   const ph=[];for(let i=0;i<n;i++)ph.push(rnd());wf={a,geo,ph,n,m}})();
 
-// —— 第八圈：恶囊十沟
+
 (function(){
-  const rc=(i)=>MB0-(i+.5)*MBP; // 第i沟中心半径
+  const rc=(i)=>MB0-(i+.5)*MBP;
   const demon=()=>{const g=new THREE.Group();const b=new THREE.Mesh(new THREE.ConeGeometry(.28,1.2,6),L(0x1a0e10));b.position.y=.6;g.add(b);const h=new THREE.Mesh(new THREE.SphereGeometry(.16,6,6),L(0x2a1214));h.position.y=1.3;g.add(h);horn(g,1.42,.7);return g};
   const wh=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,1.4,3),L(0x555555));
   for(const [ditch,count] of [[0,16],[4,14],[8,3]]){for(let i=0;i<count;i++){const d=demon();put(d,rc(ditch)+(ditch===4?1.1*(i%2?1:-1):.9),i*TAU/count+.2*ditch);scene.add(d)}}
-  // ① 受鞭者、② 粪污、③ 倒插足焚
+
   for(let i=0;i<20;i++){const[x,z]=polar(rc(0)+rr(-.2,.2),rnd()*TAU);const m=humanoid({robe:0xc6a888,skin:0xd9b896,scale:.55});m.position.set(x,H(x,z),z);scene.add(m)}
   for(let i=0;i<24;i++){const th=i*TAU/24+.1,[x,z]=polar(rc(2),th);const hole=new THREE.Mesh(new THREE.CylinderGeometry(.22,.3,.2,8),L(0x222024));hole.position.set(x,H(x,z)+.08,z);scene.add(hole);const lg=new THREE.Mesh(new THREE.CylinderGeometry(.06,.05,.7,5),L(0xc8a888));lg.position.set(x,H(x,z)+.5,z);lg.rotation.set(rr(-.2,.2),0,rr(-.2,.2));scene.add(lg);flame(x,H(x,z)+1.0,z,.6)}
-  // ⑥ 镀金铅袍的伪善者缓行
+
   const hyp=[];for(let i=0;i<14;i++){const m=humanoid({robe:0xc8a24a,skin:0xd0b898,scale:.6,hood:true});scene.add(m);hyp.push({m,a:i*TAU/14})}
   anims.push((t)=>{hyp.forEach(h=>{const a=h.a-t*.03,r=rc(5)+0.15,[x,z]=polar(r,a);h.m.position.set(x,H(x,z),z);h.m.rotation.y=-a+Math.PI;walkAnim(h.m,t*2+h.a,.25)})});
-  // ⑦ 盗贼与毒蛇
+
   for(let i=0;i<30;i++){const th=rnd()*TAU,[x,z]=polar(rc(6)+rr(-.25,.25),th);const pts=[];for(let k=0;k<8;k++)pts.push(new THREE.Vector3(x+Math.cos(th)*Math.sin(k)*.3+k*.12,H(x,z)+.15+Math.sin(k*1.3)*.1,z+Math.sin(th)*Math.sin(k)*.3));scene.add(tube(pts,.05,0x3f8a3a))}
-  // ⑧ 恶谋士：火舌中的灵魂
+
   for(let i=0;i<22;i++){const th=i*TAU/22+.05,[x,z]=polar(rc(7),th);flame(x,H(x,z)+.9,z,i%11===0?1.8:1.0,0xffb070)}
-  // ⑨ 被劈开者与持剑魔鬼
+
   for(let i=0;i<14;i++){const th=i*TAU/14+.3,[x,z]=polar(rc(8),th);const m=humanoid({robe:0x7a2a24,skin:0xd0a080,scale:.55});m.position.set(x,H(x,z),z);m.rotation.z=.15;scene.add(m)}
-  // ⑩ 伪造者：苍白的病人
+
   for(let i=0;i<30;i++){const th=rnd()*TAU,[x,z]=polar(rc(9)+rr(-.2,.2),th);const m=humanoid({robe:0x8a9a6a,skin:0xb8c298,scale:.5});m.position.set(x,H(x,z),z);m.rotation.set(rr(-1.2,0),rnd()*6,0);scene.add(m)}
   glowLight(...polar(22,2.0).flatMap((v,i)=>i?[v]:[v,-44]),0xff6a2a,1.6,40);
   glowLight(...polar(22,-1.0).flatMap((v,i)=>i?[v]:[v,-44]),0xff4a2a,1.4,40);
   glowLight(...polar(22,4.0).flatMap((v,i)=>i?[v]:[v,-44]),0xff6a2a,1.4,40);
 })();
 
-// —— 第九圈：巨人之井、科奇土斯、卢西弗
+
 const giants=[];let lucifer,antaeus;
 (function(){
-  const nm=[['宁录','Nimrod'],['厄菲阿尔忒','Ephialtes'],['布里阿柔斯','Briareus'],['安泰俄斯','Antaeus'],['提堤俄斯','Tityos'],['提丰','Typhon']];
+  const nm=[['Nimrod','Nimrod'],['Ephialtes','Ephialtes'],['Briareus','Briareus'],['Antaeus','Antaeus'],['Tityos','Tityos'],['Typhon','Typhon']];
   const A0=SPOKES[0]-Math.PI;
   nm.forEach((n,i)=>{const a=A0+i*TAU/6,[x,z]=polar(10.9,a);const g=new THREE.Group();const sk=L(0x7a7a84);
     const tor=new THREE.Mesh(new THREE.CylinderGeometry(1.5,1.9,26,10),sk);tor.position.y=13;g.add(tor);
@@ -644,13 +645,13 @@ const giants=[];let lucifer,antaeus;
     if(i!==3){const ch=new THREE.Mesh(new THREE.TorusGeometry(2.0,.18,6,16),L(0x55555a));ch.rotation.x=Math.PI/2;ch.position.y=22;g.add(ch)}
     if(i===0){const hn=new THREE.Mesh(new THREE.ConeGeometry(.5,2.2,8),L(0xd8c898));hn.position.set(1.0,27,1.5);hn.rotation.x=1.2;g.add(hn)}
     g.position.set(x,FLOOR,z);g.rotation.y=-a-Math.PI/2;scene.add(g);giants.push({x,z,r:2.2,name:n[0]});if(i===3)antaeus=g;});
-  // 冰湖四环 + 冻结者
+
   const hm=L(0xd2b896);
   const heads=[];[[ICE[0]-.7,ICE[1]+.6,34,.18],[ICE[1]-.5,ICE[2]+.4,30,.0],[ICE[2]-.4,ICE[3]+.35,22,-.12]].forEach(([r1,r0,n,tilt])=>{for(let i=0;i<n;i++){const r=rr(r0,r1),th=rnd()*TAU;heads.push([r,th,tilt])}});
   inst(new THREE.SphereGeometry(.42,8,7),hm,heads.length,(i,o)=>{const[x,z]=polar(heads[i][0],heads[i][1]);o.position.set(x,FLOOR+.15+heads[i][2]*0,z)});
   inst(new THREE.ConeGeometry(.5,1.4,5),L(0xcfe8f8),50,(i,o)=>{const r=rr(3,12),th=rnd()*TAU,[x,z]=polar(r,th);o.position.set(x,FLOOR+.5,z);o.rotation.set(rr(-.4,.4),0,rr(-.4,.4))});
   for(let i=0;i<12;i++){const m=humanoid({robe:0xd0b090,skin:0xd0b090,scale:.62});const r=rr(ICE[4]+.2,ICE[3]-.2),th=i*TAU/12+.2;const[x,z]=polar(r,th);m.position.set(x,FLOOR+.1,z);m.rotation.set(Math.PI/2,0,-th);scene.add(m)}
-  // 卢西弗
+
   const g=new THREE.Group();const red=L(0x9a1c18),yel=L(0xc9b46a),blk=L(0x141012),bm=L(0x4a1a18);
   const tor=new THREE.Mesh(new THREE.CylinderGeometry(2.2,2.6,10,10),bm);tor.position.y=5;g.add(tor);
   const hs=[[0,red],[TAU/3,yel],[2*TAU/3,blk]];
@@ -663,7 +664,7 @@ const giants=[];let lucifer,antaeus;
   g.position.set(0,FLOOR,0);scene.add(g);lucifer=g;
   glowLight(0,FLOOR+10,0,0x8ac8ff,1.8,46);glowLight(0,FLOOR+3,6,0x6aa8ff,1.1,30);
 })();
-// 炼狱山（对跖点，倒悬于地壳之下）：七层台地，山顶人间乐园
+
 let purg;
 (function(){
   const pts=[new THREE.Vector2(36,SHELLB),new THREE.Vector2(29,SHELLB-5)];let y=SHELLB-5,R=29;
@@ -676,42 +677,42 @@ let purg;
   purg.userData.bottom=y;
 })();
 
-// —— 氛围粒子
+
 const sysP=[];
 function pointsSys(n,size,color,op,tex){const geo=new THREE.BufferGeometry(),a=new Float32Array(n*3);geo.setAttribute('position',new THREE.BufferAttribute(a,3));const m=new THREE.Points(geo,new THREE.PointsMaterial({size,color,map:tex||dotTex,transparent:true,opacity:op,depthWrite:false,blending:THREE.AdditiveBlending}));m.frustumCulled=false;scene.add(m);return{a,geo,n}}
 (function(){
-  // 余烬
+
   const e=pointsSys(1500,.55,0xff8a40,.85),er=[],eth=[],ey=[];for(let i=0;i<e.n;i++){er.push(100*Math.sqrt(rnd()));eth.push(rnd()*TAU);ey.push(rr(-130,8))}
   sysP.push((t,dt)=>{for(let i=0;i<e.n;i++){ey[i]+=dt*2.2;if(ey[i]>10)ey[i]=-130;const th=eth[i]+Math.sin(t*.2+i)*.02;e.a[i*3]=er[i]*Math.cos(th);e.a[i*3+1]=ey[i];e.a[i*3+2]=er[i]*Math.sin(th)}e.geo.attributes.position.needsUpdate=true});
-  // 第二圈：飓风（含保罗与弗兰切斯卡并飞的两点亮光）
+
   const w=pointsSys(520,.5,0xb9a4ff,.8),wr=[],wa=[],wy=[],ww=[];for(let i=0;i<w.n;i++){wr.push(rr(73.2,78.8));wa.push(rnd()*TAU);wy.push(rnd()*8);ww.push(rr(.5,1.1))}
   sysP.push((t,dt)=>{for(let i=0;i<w.n;i++){wa[i]+=ww[i]*dt/ (wr[i]/75);const y=-8+.6+wy[i]+Math.sin(t*1.4+i)*1.6;w.a[i*3]=wr[i]*Math.cos(wa[i]);w.a[i*3+1]=y;w.a[i*3+2]=wr[i]*Math.sin(wa[i])}w.geo.attributes.position.needsUpdate=true});
-  // 第三圈：冰雨与冰雹
+
   const rn=pointsSys(700,.22,0x8aa4c0,.7),hl=pointsSys(220,.5,0xe8f4ff,.9);const rx=[],rz=[],ry=[];for(let i=0;i<rn.n+hl.n;i++){const r=rr(64.8,71.2),th=rnd()*TAU;rx.push(r*Math.cos(th));rz.push(r*Math.sin(th));ry.push(rnd()*16)}
   sysP.push((t,dt)=>{for(let i=0;i<rn.n;i++){ry[i]-=dt*16;if(ry[i]<0)ry[i]+=16;rn.a[i*3]=rx[i];rn.a[i*3+1]=-13+ry[i];rn.a[i*3+2]=rz[i]}rn.geo.attributes.position.needsUpdate=true;
     for(let j=0;j<hl.n;j++){const i=rn.n+j;ry[i]-=dt*9;if(ry[i]<0)ry[i]+=16;hl.a[j*3]=rx[i];hl.a[j*3+1]=-13+ry[i];hl.a[j*3+2]=rz[i]}hl.geo.attributes.position.needsUpdate=true});
-  // 第五圈：泥沼气泡
+
   const bb=pointsSys(120,.4,0x9ac0a0,.75),bx=[],bz=[],by=[];for(let i=0;i<bb.n;i++){const r=rr(51,56),th=rnd()*TAU;bx.push(r*Math.cos(th));bz.push(r*Math.sin(th));by.push(rnd()*1.5)}
   sysP.push((t,dt)=>{for(let i=0;i<bb.n;i++){by[i]+=dt*.7;if(by[i]>1.6)by[i]=0;bb.a[i*3]=bx[i];bb.a[i*3+1]=-25.8+by[i];bb.a[i*3+2]=bz[i]}bb.geo.attributes.position.needsUpdate=true});
-  // 第七圈：无风而缓落的火片
+
   const fk=pointsSys(520,.55,0xff9a3a,.9),fx=[],fz=[],fy=[];for(let i=0;i<fk.n;i++){const r=rr(32.4,35.6),th=rnd()*TAU;fx.push(r*Math.cos(th));fz.push(r*Math.sin(th));fy.push(rnd()*14)}
   sysP.push((t,dt)=>{for(let i=0;i<fk.n;i++){fy[i]-=dt*2.4;if(fy[i]<0)fy[i]+=14;fk.a[i*3]=fx[i]+Math.sin(t+i)*.2;fk.a[i*3+1]=-34+fy[i];fk.a[i*3+2]=fz[i]}fk.geo.attributes.position.needsUpdate=true});
-  // 前厅：虻与黄蜂
+
   const ho=pointsSys(160,.35,0xe0d050,.9),ha=[],hr=[];for(let i=0;i<ho.n;i++){ha.push(rnd()*TAU);hr.push(rr(97.6,102))}
   sysP.push((t,dt)=>{for(let i=0;i<ho.n;i++){ha[i]+=dt*.35+Math.sin(t*3+i)*.02;ho.a[i*3]=hr[i]*Math.cos(ha[i]);ho.a[i*3+1]=1.6+Math.sin(t*6+i*2)*.8;ho.a[i*3+2]=hr[i]*Math.sin(ha[i])}ho.geo.attributes.position.needsUpdate=true});
-  // 卢西弗之翼扇起的寒风（飘雪）
+
   const sn=pointsSys(260,.3,0xdff2ff,.8),sa=[],sr=[],sy=[];for(let i=0;i<sn.n;i++){sa.push(rnd()*TAU);sr.push(rr(2.8,11));sy.push(rr(0,22))}
   sysP.push((t,dt)=>{for(let i=0;i<sn.n;i++){sa[i]+=dt*(.5+3/sr[i]);sy[i]-=dt*.6;if(sy[i]<0)sy[i]+=22;sn.a[i*3]=sr[i]*Math.cos(sa[i]);sn.a[i*3+1]=FLOOR+sy[i];sn.a[i*3+2]=sr[i]*Math.sin(sa[i])}sn.geo.attributes.position.needsUpdate=true});
-  // 瀑布
+
   sysP.push((t,dt)=>{const w=wf;for(let i=0;i<w.n;i++){let p=(w.ph[i]+t*.55)%1;const r=33.0-p*1.6+rr(-.2,.2)*0;const th=WF_TH+Math.sin(i)*.012;const y=-35.5-p*p*17;w.a[i*3]=r*Math.cos(th);w.a[i*3+1]=y;w.a[i*3+2]=r*Math.sin(th)}w.geo.attributes.position.needsUpdate=true});
 })();
 
-// 星空与分层灯光
+
 (function(){const n=1400,a=new Float32Array(n*3);for(let i=0;i<n;i++){const u=rnd()*2-1,t=rnd()*TAU,s=Math.sqrt(1-u*u);a[i*3]=470*s*Math.cos(t);a[i*3+1]=470*u;a[i*3+2]=470*s*Math.sin(t)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(a,3));scene.add(new THREE.Points(g,new THREE.PointsMaterial({size:1.9,color:0xdfe6ff,fog:false,sizeAttenuation:false})))})();
 glowLight(...polar(53,RA[4]).flatMap((v,i)=>i?[v]:[v,-21]),0x6ac890,.8,36);
 glowLight(...polar(40,RA[6]).flatMap((v,i)=>i?[v]:[v,-32]),0xff3a1a,1.2,40);
 /* ====================================================================
-   玩家：但丁（红袍、桂冠、提灯）与维吉尔（引路人）
+
 ==================================================================== */
 const P={x:0,y:0,z:0,vy:0,grounded:true,heading:0,phase:0,moving:0};
 const dante=humanoid({robe:0xb42a22,skin:0xe3b992});dante.rotation.order='YXZ';
@@ -726,7 +727,7 @@ const handArm=new THREE.Mesh(new THREE.BoxGeometry(1.1,1,1.1),L(0x7a7a86));handA
 const _up=new THREE.Vector3(0,1,0),_d=new THREE.Vector3(),_a=new THREE.Vector3(),_b=new THREE.Vector3();
 const beacon=new THREE.Sprite(new THREE.SpriteMaterial({map:flameTex,color:0xffe0a0,blending:THREE.AdditiveBlending,depthWrite:false,depthTest:false,transparent:true}));beacon.scale.set(9,9,1);scene.add(beacon);
 
-/* ---------- 状态 ---------- */
+
 let mode='orbit',auto=true,cine=false,flight=null,focusK=-1,toastT=0;
 const oc={th:.6,ph:.95,d:250,tx:0,ty:-40,tz:0},og=Object.assign({},oc);
 const wc={yaw:0,pitch:.38,d:7.5,fp:false};
@@ -739,7 +740,7 @@ function flyTo(g){const k=Object.assign({},g);k.th=oc.th+angd(g.th,oc.th);Object
 function preset(n){const p=PRE[n];if(mode!=='orbit')setMode('orbit');setCut(p.cut);flyTo(p);focusK=-1;markPresets(n)}
 function markPresets(n){}
 
-/* ---------- 传送 / 聚焦 ---------- */
+
 function spawnOf(k){
   if(k===0)return[108,RA[0]];if(k===1)return[87.4,RA[0]];if(k===6)return[49.3,RA[5]];
   if(k===8)return[MB0-.4,GER_TH-.5];if(k===9)return[7.6,1.0];
@@ -755,10 +756,10 @@ function focus(k){
   const g={th:Math.PI/2,ph:k>=2?.55:1.0,d:k===9?36:k===8?60:62,tx:x,ty:H(x,z)+1,tz:z,cut:false};
   if(mode!=='orbit')setMode('orbit');setCut(false);flyTo(g);markPresets('');
 }
-function pinLabels(){pinEls.forEach((b,k)=>{if(k<10)b.textContent=(k===focusK)?SHORT[k]+' '+CIRC[k].zh.replace(/^第.圈 · /,'').split(' · ')[0]:SHORT[k];b.classList.toggle('on',k===focusK)})}
+function pinLabels(){pinEls.forEach((b,k)=>{if(k<10)b.textContent=(k===focusK)?SHORT[k]+' '+CIRC[k].en.replace(/^Circle [IVX]+ · /,'').split(' · ')[0]:SHORT[k];b.classList.toggle('on',k===focusK)})}
 function mark(){pinLabels();document.querySelectorAll('#lb button').forEach(b=>b.classList.toggle('on',+b.dataset.k===(mode==='walk'?zoneIndex(Math.hypot(P.x,P.z)):focusK)))}
 
-/* ---------- 模式切换 ---------- */
+
 function setMode(m){
   if(m===mode)return;mode=m;document.body.classList.toggle('walk',m==='walk');
   
@@ -774,35 +775,35 @@ $('bPlay').addEventListener('click',()=>{if(mode==='orbit'){tp(0);setMode('walk'
 $('bStop').addEventListener('click',()=>{if(mode==='orbit')return;if(flight||cine||gerRet||(typeof palm!=='undefined'&&palm.visible)){location.reload();return}setMode('orbit')});
 $('tgCut').addEventListener('change',e=>{setCut(e.target.checked);if(e.target.checked&&mode==='orbit'&&og.d>150){flyTo(Object.assign({},og,{th:0,ph:1.4}))}});
 
-/* ---------- 列表与圈层标签 ---------- */
+
 const pinEls=[];
-const SHORT=['门','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ'];
+const SHORT=['Gate','Ⅰ','Ⅱ','Ⅲ','Ⅳ','Ⅴ','Ⅵ','Ⅶ','Ⅷ','Ⅸ'];
 (function(){
   const lb=$('lb');
-  CIRC.forEach((c,k)=>{const b=document.createElement('button');b.dataset.k=k;b.innerHTML='<i>'+SHORT[k]+'</i>'+c.zh.replace(/^第.圈 · /,'');b.onclick=()=>{if(mode==='walk'){tp(k);toast('已抵达：'+c.zh,1800)}else focus(k)};lb.appendChild(b)});
-  const ex=document.createElement('button');ex.innerHTML='<i>出</i>穿过地心 → 炼狱山';ex.onclick=()=>exitEarth();lb.appendChild(ex);
+  CIRC.forEach((c,k)=>{const b=document.createElement('button');b.dataset.k=k;b.innerHTML='<i>'+SHORT[k]+'</i>'+c.en.replace(/^Circle [IVX]+ · /,'');b.onclick=()=>{if(mode==='walk'){tp(k);toast('Arrived at: '+c.en,1800)}else focus(k)};lb.appendChild(b)});
+  const ex=document.createElement('button');ex.innerHTML='<i>Exit</i>Through the Earth to Mount Purgatory';ex.onclick=()=>exitEarth();lb.appendChild(ex);
   const pins=$('pins');
-  CIRC.forEach((c,k)=>{const b=document.createElement('button');b.className='pin';b.textContent=SHORT[k];b.title=c.zh;b.onclick=()=>focus(k);
+  CIRC.forEach((c,k)=>{const b=document.createElement('button');b.className='pin';b.textContent=SHORT[k];b.title=c.en;b.onclick=()=>focus(k);
     const r=k===0?104:(RB[k-1]+(k<9?RB[k]:0))/2,[x,z]=polar(r,0);b._p=new THREE.Vector3(x,H(x,z)+3,z);pins.appendChild(b);pinEls.push(b)});
-  const extra=[['炼狱山 Purgatorio',new THREE.Vector3(0,-168,0),()=>preset('pur')],['耶路撒冷',new THREE.Vector3(114*Math.cos(3.45),9,114*Math.sin(3.45)),()=>{}]];
+  const extra=[['Mount Purgatory',new THREE.Vector3(0,-168,0),()=>preset('pur')],['Jerusalem',new THREE.Vector3(114*Math.cos(3.45),9,114*Math.sin(3.45)),()=>{}]];
   extra.forEach(a=>{const b=document.createElement('button');b.className='pin sm';b.textContent=a[0];b._p=a[1];b.onclick=a[2];pins.appendChild(b);pinEls.push(b)});
 })();
 
-/* ---------- 信息卡 ---------- */
-const INTRO=['地狱图 · 总览','Mappa dell\'Inferno','',
- '依《神曲·地狱篇》，卢西弗从天坠落，砸进北半球，形成直通地心的漏斗；被撞出的土石在南半球隆起为炼狱山。漏斗自上而下分九圈，圈圈缩小、罪愈深重，波提切利据此绘成《地狱图》。你可以环绕与剖开它，也可以点“亲身游览”，跟着维吉尔向左盘旋而下。'];
+
+const INTRO=['Map of Hell · Overview','Mappa dell\'Inferno','',
+ 'In Dante’s poem, Lucifer falls into the northern hemisphere, leaving a funnel that narrows through nine circles to the center of the Earth. Displaced earth rises on the opposite side as Mount Purgatory. Explore the cutaway inspired by Botticelli’s drawing, or descend on foot with Virgil.'];
 let lastKey='';
 function setCard(t,i,s,d,key){if(key===lastKey)return;lastKey=key;$('cT').textContent=t;$('cI').textContent=i;$('cS').textContent=s;$('cD').textContent=d}
 function updateCard(){
-  if(cine){setCard('穿过地心','Il centro della terra','','二人攀着卢西弗的毛，由他的腰际下到地心；维吉尔掉转身体，头脚互换——此后每一步都是向上。他们顺着一条天然的狭长隧道，循着列特河细细的水声一路向上，来到对跖点的炼狱山脚。','exit');return}
+  if(cine){setCard('Through the center of the Earth','Il centro della terra','','The poets climb down Lucifer’s fur. At the center, Virgil turns himself around: what was down is now up. The sound of running water guides them through a narrow passage to the foot of Mount Purgatory.','exit');return}
   if(mode==='walk'){const r=Math.hypot(P.x,P.z),k=zoneIndex(r),th=Math.atan2(P.z,P.x);const s=subZone(k,r,th);
-    setCard(CIRC[k].zh,CIRC[k].it,s,CIRC[k].d,'w'+k+s);$('gF').style.width=clamp(-P.y/130,0,1)*100+'%';
-  }else if(focusK>=0){const c=CIRC[focusK];setCard(c.zh,c.it,'',c.d,'f'+focusK);$('gF').style.width=clamp(-oc.ty/130,0,1)*100+'%'}
+    setCard(CIRC[k].en,CIRC[k].it,s,CIRC[k].d,'w'+k+s);$('gF').style.width=clamp(-P.y/130,0,1)*100+'%';
+  }else if(focusK>=0){const c=CIRC[focusK];setCard(c.en,c.it,'',c.d,'f'+focusK);$('gF').style.width=clamp(-oc.ty/130,0,1)*100+'%'}
   else{setCard(INTRO[0],INTRO[1],INTRO[2],INTRO[3],'intro');$('gF').style.width='0%'}
 }
 
 /* ====================================================================
-   移动、碰撞与“互动”（格吕翁、安泰俄斯、卢西弗）
+
 ==================================================================== */
 function blocked(x,z){
   const r=Math.hypot(x,z);if(r>119)return true;
@@ -847,9 +848,9 @@ function stepVirgil(dt){
 function nearest(){
   if(mode!=='walk'||flight)return null;
   const r=Math.hypot(P.x,P.z);
-  if(Math.hypot(P.x-geryon.position.x,P.z-geryon.position.z)<7.5&&P.y>-40)return{id:'ger',t:'按 E ——骑上格吕翁，盘旋而下，进入恶囊'};
-  const a=giants[3];if(Math.hypot(P.x-a.x,P.z-a.z)<10&&P.y>-70&&r>11.2)return{id:'ant',t:'按 E ——请安泰俄斯把你们放到井底的冰湖上'};
-  if(r<6.2&&P.y<-80)return{id:'luc',t:'按 E ——攀着卢西弗的身躯，穿过地心，通往炼狱山'};
+  if(Math.hypot(P.x-geryon.position.x,P.z-geryon.position.z)<7.5&&P.y>-40)return{id:'ger',t:'Press E to ride Geryon down to Malebolge'};
+  const a=giants[3];if(Math.hypot(P.x-a.x,P.z-a.z)<10&&P.y>-70&&r>11.2)return{id:'ant',t:'Press E to ask Antaeus to lower you to the ice'};
+  if(r<6.2&&P.y<-80)return{id:'luc',t:'Press E to climb past Lucifer toward Mount Purgatory'};
   return null;
 }
 function startFlight(dur,fn,done){flight={t:0,dur,fn,done}}
@@ -858,13 +859,13 @@ function act(){
   if(n.id==='ger'){
     const x0=P.x,y0=P.y,z0=P.z,r0=Math.hypot(x0,z0),a0=Math.atan2(z0,x0),a1=GER_TH-.5-TAU,[ex,ez]=polar(MB0-.4,GER_TH-.5),ey=H(ex,ez)+.1,seat=2.7;
     function place(){const ps=Math.sin(P.heading),pc=Math.cos(P.heading);geryon.position.set(P.x+.5*ps,P.y-seat,P.z+.5*pc);geryon.rotation.y=P.heading}
-    toast('格吕翁载着二人，缓缓盘旋，落入深渊……',5200);gerRet=null;
+    toast('Geryon circles slowly down into the abyss.',5200);gerRet=null;
     startFlight(8,s=>{const e=s*s*(3-2*s),a=a0+(a1-a0)*e,r=(r0+(MB0-.4-r0)*e)-9*Math.sin(Math.PI*e);P.x=r*Math.cos(a);P.z=r*Math.sin(a);P.y=y0+(ey+seat-y0)*e;P.heading=Math.PI-a;wc.yaw+=.004;place()},
     ()=>{P.x=ex;P.z=ez;P.y=ey+seat;P.grounded=false;P.vy=0;gerRet={t:0,dur:5,from:geryon.position.clone(),ry:geryon.rotation.y}});
     flight.ride='ger';P.heading=Math.PI-a0;place();}
   else if(n.id==='ant'){
     const g=giants[3],x0=P.x,y0=P.y,z0=P.z,aa=Math.atan2(g.z,g.x),[cx,cz]=polar(13.0,aa+.55),[ex,ez]=polar(7.4,aa+.55),ey=FLOOR+.05,cy=y0+1.8,sh=_b.set(g.x,FLOOR+22.5,g.z).clone();
-    toast('安泰俄斯俯身，伸手托起二人，轻轻放下……',5600);palm.visible=handArm.visible=true;
+    toast('Antaeus bends, lifts the poets and gently sets them down.',5600);palm.visible=handArm.visible=true;
     startFlight(7,s=>{const e=s*s*(3-2*s),m=1-e;P.x=m*m*x0+2*m*e*cx+e*e*ex;P.z=m*m*z0+2*m*e*cz+e*e*ez;P.y=m*m*y0+2*m*e*cy+e*e*ey;
       P.heading=Math.atan2(ex-x0,ez-z0);wc.yaw+=angd(Math.atan2(-(ex-x0),-(ez-z0))+.35,wc.yaw)*.06;wc.pitch+=(.5-wc.pitch)*.05;
       palm.position.set(P.x,P.y-.3,P.z);_a.copy(palm.position);_d.subVectors(_a,sh);const len=_d.length();handArm.position.copy(sh).addScaledVector(_d,.5);handArm.scale.set(1,len,1);handArm.quaternion.setFromUnitVectors(_up,_d.normalize())},
@@ -879,7 +880,7 @@ function exitEarth(){
   startFlight(10,s=>{const y=FLOOR+1-(FLOOR+1-SHELLB+.5)*s,flip=Math.PI*ss(.5,.3,s);
     dante.position.set(.22,y,z);virgil.position.set(-.22,y,z);dante.rotation.set(flip,0,0);virgil.rotation.set(flip,0,0);dante.rotation.y=0;
     oc.ty+=(-108-oc.ty)*0;og.ty=y-4;beacon.position.set(0,y,z);lamp.intensity=0},
-  ()=>{toast('“……于是我们走出来，重见群星。” —— 《地狱篇》终句',6000);
+  ()=>{toast('“And then we came out to see the stars again.” · Inferno, Canto XXXIV',6000);
     setTimeout(()=>{dante.rotation.set(0,0,0);virgil.rotation.set(0,0,0);tp(0);cine=false;preset('pur')},4200)});
 }
 addEventListener('keydown',e=>{keys[e.code]=true;if(e.code==='Space'&&!e.repeat){jumpReq=true}if(e.code==='KeyE'&&mode==='walk')act();if(e.code==='KeyV'&&mode==='walk'){wc.fp=!wc.fp;dante.visible=!wc.fp}if(mode==='walk'&&(e.code==='Space'||e.code.startsWith('Arrow')))e.preventDefault()});
@@ -892,7 +893,7 @@ $('bJump').addEventListener('pointerdown',e=>{jumpReq=true;e.preventDefault()});
   j.addEventListener('pointerdown',e=>{id=e.pointerId;j.setPointerCapture(id);mv(e)});j.addEventListener('pointermove',e=>{if(e.pointerId===id)mv(e)});
   const up=e=>{if(e.pointerId===id){id=null;joy.x=joy.y=0;joy.run=false;k.style.left=k.style.top='35px'}};j.addEventListener('pointerup',up);j.addEventListener('pointercancel',up)})();
 
-/* ---------- 指针：旋转 / 平移 / 缩放 ---------- */
+
 const ptr=new Map();let pinch=0;
 function zoom(f){if(mode==='orbit')og.d=clamp(og.d*f,6,430);else wc.d=clamp(wc.d*f,2.5,18)}
 function pan(dx,dy){const m=camera.matrix.elements,s=oc.d*.0014;og.tx-=m[0]*dx*s;og.ty-=m[1]*dx*s;og.tz-=m[2]*dx*s;og.tx+=m[4]*dy*s;og.ty+=m[5]*dy*s;og.tz+=m[6]*dy*s}
@@ -907,7 +908,7 @@ cv.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.0012)
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 
 /* ====================================================================
-   游览路线：金色箭头指路，十三站，总长不到五百步
+
 ==================================================================== */
 const ROUTE=(function(){
   const SP0=SPOKES[0],aA=SP0;
@@ -917,19 +918,19 @@ const ROUTE=(function(){
     [[7.4,aA+.35],[4.8,aA+.35]]
   ];
   const STOPS=[
-    {n:'地狱之门',p:[103,RA[0]],d:'读门楣上的铭文：进入者须抛弃一切希望。'},
-    {n:'阿刻戎河 · 卡戎',p:[95.5,RA[0]],d:'老摆渡人卡戎双眼如火圈；但丁在此昏厥，涉水而过。'},
-    {n:'高贵城堡 · 候判所',p:[84.8,CASTLE_TH],d:'七重墙、护城溪与绿草地，荷马等四位诗人在此。'},
-    {n:'米诺斯 · 第二圈',p:[74,RA[1]-.4],d:'尾巴缠几圈，就送去第几圈；飓风永不停歇。'},
-    {n:'刻耳柏洛斯 · 第三圈',p:[66,RA[2]-.38],d:'三头犬守在冰雨与污泥之上。'},
-    {n:'普路托斯 · 第四圈',p:[59,RA[3]-.35],d:'两队人推着巨石迎面相撞，再折返。'},
-    {n:'斯提克斯 · 第五圈',p:[55.2,RA[4]-.3],d:'弗莱古阿斯的小舟与泥沼里互斗的愤怒者。'},
-    {n:'狄斯城门 · 第六圈',p:[47.5,RA[5]],d:'红热的城墙、复仇三女神，天使手持小杖推开城门。'},
-    {n:'米诺陶与血河 · 第七圈',p:[43.4,RA[6]],d:'乱石坡上的米诺陶；脚下是人马巡弋的弗莱格通血河。'},
-    {n:'格吕翁（按 E 乘坐）',p:[34.3,GER_TH],d:'人脸蛇身蝎尾的怪物，载二人盘旋下到恶囊。',act:true},
-    {n:'恶囊石桥',p:[22,SP0],d:'沿石桥穿过十道同心壕沟，观看各类欺诈者的刑罚。'},
-    {n:'巨人之井（按 E 乘坐）',p:[15.9,SP0],d:'唯一没被锁链缚住的安泰俄斯，会把二人放到井底。',act:true},
-    {n:'卢西弗与地心（按 E 穿越）',p:[4.8,aA+.35],d:'三面魔王嚼着犹大、布鲁图与卡西乌斯；攀过他的身躯，穿过地心。',act:true},
+    {n:'The Gate of Hell',p:[103,RA[0]],d:'Read the inscription above the gate: abandon all hope, you who enter.'},
+    {n:'Acheron · Charon',p:[95.5,RA[0]],d:'Charon waits with eyes like burning coals. Dante faints before the crossing.'},
+    {n:'The noble castle · Limbo',p:[84.8,CASTLE_TH],d:'Seven walls enclose a green meadow where Homer and his fellow poets stand.'},
+    {n:'Minos · Circle II',p:[74,RA[1]-.4],d:'The coils of his tail pronounce judgment. Beyond him the storm never rests.'},
+    {n:'Cerberus · Circle III',p:[66,RA[2]-.38],d:'The three-headed guardian stands over the freezing rain and mud.'},
+    {n:'Plutus · Circle IV',p:[59,RA[3]-.35],d:'Two crowds push great stones together, then turn back.'},
+    {n:'Styx · Circle V',p:[55.2,RA[4]-.3],d:'Phlegyas steers his boat past the wrathful struggling in the marsh.'},
+    {n:'The gates of Dis · Circle VI',p:[47.5,RA[5]],d:'Above the fiery walls stand the Furies. A messenger opens the gate with a wand.'},
+    {n:'The Minotaur and the river of blood · Circle VII',p:[43.4,RA[6]],d:'The Minotaur guards the fallen rocks. Centaurs patrol the Phlegethon below.'},
+    {n:'Geryon · Press E to ride',p:[34.3,GER_TH],d:'The creature with a human face and a scorpion tail spirals down to Malebolge.',act:true},
+    {n:'Stone bridges of Malebolge',p:[22,SP0],d:'Cross the ten concentric ditches to see the punishments for fraud.'},
+    {n:'The Well of Giants · Press E to descend',p:[15.9,SP0],d:'Antaeus alone is unchained. He will lower the travelers to the bottom of the well.',act:true},
+    {n:'Lucifer and the center · Press E to cross',p:[4.8,aA+.35],d:'Three mouths chew Judas, Brutus and Cassius. Climb past Lucifer to cross the center of the Earth.',act:true},
   ];
   const pts=[];let len=0,pc=0;
   pieces.forEach((pw,pi)=>{for(let i=0;i<pw.length-1;i++){const a=pw[i],b=pw[i+1];
@@ -938,22 +939,22 @@ const ROUTE=(function(){
     for(let k=(i===0?0:1);k<=n;k++){const t=k/n,r=a[0]+(b[0]-a[0])*t,th=a[1]+angd(b[1],a[1])*t,[x,z]=polar(r,th);pts.push({x,z,pi})}}});
   STOPS.forEach(st=>{const[x,z]=polar(st.p[0],st.p[1]);st.x=x;st.z=z;let bi=0,bd=1e9;pts.forEach((q,i)=>{const d=Math.hypot(q.x-x,q.z-z);if(d<bd){bd=d;bi=i}});st.idx=bi});
   const flightT=7+6+10,minutes=Math.ceil((len/6+flightT+60)/60);
-  // 箭头
+
   const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.Float32BufferAttribute([0,0,.95,-.6,0,-.6,0,0,-.2, 0,0,.95,0,0,-.2,.6,0,-.6],3));ag.computeVertexNormals();
   const am=new THREE.MeshBasicMaterial({color:0xffd070,side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-3,polygonOffsetUnits:-3});
   const arrows=new THREE.InstancedMesh(ag,am,pts.length);arrows.frustumCulled=false;arrows.userData.noVox=true;
   const group=new THREE.Group();group.add(arrows);group.visible=false;scene.add(group);
   const dirs=pts.map((q,i)=>{const nx=pts[i+1]&&pts[i+1].pi===q.pi?pts[i+1]:null,pv=i>0&&pts[i-1].pi===q.pi?pts[i-1]:null;const a=pv||q,b=nx||q;let dx=b.x-a.x,dz=b.z-a.z;const l=Math.hypot(dx,dz)||1;return[dx/l,dz/l]});
-  // 站点光柱
+
   const colM=new THREE.MeshBasicMaterial({color:0xffc060,transparent:true,opacity:.32,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide});
   const ringM=new THREE.MeshBasicMaterial({color:0xffd070,side:THREE.DoubleSide});
   const labels=[];const pinBox=$('pins');
   STOPS.forEach((st,i)=>{const y=H(st.x,st.z);
     const l=document.createElement('div');l.className='rpin';l.textContent=i+1;l.style.display='none';pinBox.appendChild(l);labels.push(l);st.pos3=new THREE.Vector3(st.x,y+4.2,st.z)});
-  // 面板
+
   const list=$('rList'),btns=[];
   STOPS.forEach((st,i)=>{const b=document.createElement('button');b.innerHTML='<i>'+(i+1)+'</i><span>'+st.n+'<small>'+st.d+'</small></span>';b.onclick=()=>goStop(i);list.appendChild(b);btns.push(b)});
-  $('rMeta').textContent=STOPS.length+' 站 · 约 '+minutes+' 分钟';
+  $('rMeta').textContent=STOPS.length+' stops · about '+minutes+' minutes';
   const _m=new THREE.Matrix4(),_x=new THREE.Vector3(),_y=new THREE.Vector3(),_z=new THREE.Vector3(),_s=new THREE.Vector3(),_n=new THREE.Vector3();
   let lastNext=-2,lastTxt='';
   function nextInfo(){
@@ -963,7 +964,7 @@ const ROUTE=(function(){
   }
   function goStop(i){
     const st=STOPS[i],ib=Math.max(0,st.idx-(pts[st.idx-5]&&pts[st.idx-5].pi===pts[st.idx].pi?5:0)),q=pts[ib],q2=pts[Math.min(pts.length-1,ib+2)],dx=q2.x-q.x,dz=q2.z-q.z;
-    if(mode==='walk'&&!flight){P.x=q.x;P.z=q.z;P.y=H(q.x,q.z)+.05;P.vy=0;P.grounded=true;P.heading=Math.atan2(dx,dz);wc.yaw=Math.atan2(-dx,-dz);V.x=q.x;V.z=q.z;toast('第 '+(i+1)+' 站 · '+st.n,2200)}
+    if(mode==='walk'&&!flight){P.x=q.x;P.z=q.z;P.y=H(q.x,q.z)+.05;P.vy=0;P.grounded=true;P.heading=Math.atan2(dx,dz);wc.yaw=Math.atan2(-dx,-dz);V.x=q.x;V.z=q.z;toast('Stop '+(i+1)+' · '+st.n,2200)}
     else if(mode==='orbit'){flyTo({th:Math.atan2(-dx,-dz)+Math.PI,ph:.8,d:46,tx:st.x,ty:H(st.x,st.z),tz:st.z});focusK=-1;markPresets('')}
   }
   function update(t){
@@ -980,7 +981,7 @@ const ROUTE=(function(){
       if(_s.z>1||_s.z<-1){l.style.display='none'}else{l.style.display='block';l.style.left=(_s.x*.5+.5)*W+'px';l.style.top=(-_s.y*.5+.5)*Hh+'px'}
       const isN=i===j;l.classList.toggle('next',isN);l.textContent=isN?(i+1)+' · '+st.n.replace(/（.*）/,''):String(i+1);});
     const dn=j<STOPS.length?Math.round(Math.hypot(STOPS[j].x-P.x,STOPS[j].z-P.z)):0;
-    const txt=j<STOPS.length?('下一站 '+(j+1)+'：'+STOPS[j].n+'  ·  约 '+dn+' 米'):'路线已完成 · 你已走到地心';
+    const txt=j<STOPS.length?('Next stop: '+(j+1)+'：'+STOPS[j].n+' · about '+dn+' m'):'Route complete · You have reached the center of the Earth';
     if(txt!==lastTxt){lastTxt=txt;$('rNext').textContent=txt}
     if(j!==lastNext){lastNext=j;btns.forEach((b,i)=>{b.classList.toggle('done',i<j);b.classList.toggle('next',i===j)})}
   }
@@ -988,14 +989,14 @@ const ROUTE=(function(){
 })();
 
 /* ====================================================================
-   主循环
+
 ==================================================================== */
 const _v=new THREE.Vector3();
 function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix()}
 addEventListener('resize',resize);resize();
 function update(dt,t){
   if(toastT>0){toastT-=dt*1000;if(toastT<=0)$('toast').classList.remove('on')}
-  // 流程
+
   if(gerRet){gerRet.t+=dt;const e=clamp(gerRet.t/gerRet.dur,0,1),k=e*e*(3-2*e);geryon.position.lerpVectors(gerRet.from,gerHome.p,k);geryon.position.y+=8*Math.sin(Math.PI*k);geryon.rotation.y=gerRet.ry+angd(gerHome.ry,gerRet.ry)*k;if(e>=1)gerRet=null}
   if(flight){flight.t+=dt;const s=clamp(flight.t/flight.dur,0,1);flight.fn(s);if(s>=1){const d=flight.done;flight=null;d&&d()}}
   if(mode==='walk'&&!flight)stepPlayer(dt);
@@ -1004,7 +1005,7 @@ function update(dt,t){
     if(mode!=='walk'){virgil.position.set(P.x+Math.sin(P.heading)*2.2-Math.cos(P.heading)*2.0,H(P.x,P.z),P.z+Math.cos(P.heading)*2.2+Math.sin(P.heading)*2.0);virgil.rotation.y=P.heading}}
   if(mode==='walk'&&!cine){nearestCache=nearest();if(nearestCache){$('toast').textContent=nearestCache.t;$('toast').classList.add('on');toastT=400}}
   beacon.position.set(P.x,P.y+3,P.z);beacon.visible=mode==='orbit'&&!cine&&oc.d>40;
-  // 相机
+
   if(mode==='orbit'){
     if(auto)og.th+=dt*.06;
     const k=1-Math.exp(-dt*5);for(const p of['th','ph','d','tx','ty','tz'])oc[p]+=(og[p]-oc[p])*k;
@@ -1015,11 +1016,11 @@ function update(dt,t){
     else if(wc.fp){camera.position.set(hx,hy+.15,hz);camera.lookAt(hx-Math.sin(wc.yaw)*cp,hy+.15-sp,hz-Math.cos(wc.yaw)*cp)}
     else{let f=1,cx,cy,cz;for(;f>.12;f-=.08){cx=hx+wc.d*f*Math.sin(wc.yaw)*cp;cy=hy+wc.d*f*sp;cz=hz+wc.d*f*Math.cos(wc.yaw)*cp;const mx=hx+(cx-hx)*.5,mz=hz+(cz-hz)*.5;if(cy>H(cx,cz)+.7&&hy+(cy-hy)*.5>H(mx,mz)+.5)break}camera.position.set(cx,Math.max(cy,H(cx,cz)+.5),cz);camera.lookAt(hx,hy-.2,hz)}
   }
-  // 雾 / 光
+
   const walk=mode==='walk',f=scene.fog,tgt=walk?.0048:(oc.d<50?.004:.0009);f.density+=(tgt-f.density)*Math.min(1,dt*3);
   hemi.intensity+=((walk?.95:1.1)-hemi.intensity)*Math.min(1,dt*3);sun.intensity+=((walk?.75:.95)-sun.intensity)*Math.min(1,dt*3);
   const dep=clamp(-camera.position.y/90,0,1);f.color.setRGB(.2-.12*dep,.1+.0*dep,.11+.1*dep);scene.background.copy(f.color);
-  // 动画
+
   for(const q of flames){const w=.9+.2*Math.sin(t*9+q.ph)+.08*Math.sin(t*17+q.ph*2);q.sp.scale.set(q.s*w,q.s*1.5*w,1)}
   for(const a of anims)a(t);
   for(const s of sysP)s(t,dt);
@@ -1030,7 +1031,7 @@ function update(dt,t){
     R.men.forEach((m,i)=>{const a2=ang-dir*(.032+.03*i),[mx,mz]=polar(60.5+(i%2?.9:-.9),a2);m.position.set(mx,H(mx,mz),mz);m.rotation.y=Math.atan2(-Math.sin(ang)*dir,Math.cos(ang)*dir);walkAnim(m,t*5+i,.5)})});
   centaurs.forEach((c,i)=>{const a=c.th0+Math.sin(t*.18+i)*.55,[x,z]=polar(c.r0,a),dv=Math.cos(t*.18+i)>=0?1:-1;c.c.position.set(x,H(x,z),z);c.c.rotation.y=-Math.atan2(Math.cos(a)*dv,-Math.sin(a)*dv)});
   charon.position.y=-0.4+Math.sin(t*1.2)*.08;phleg.position.y=-24.0+Math.sin(t*1.1)*.06;
-  // 标签
+
   const show=false,W=innerWidth,Hh=innerHeight;
   for(const b of pinEls){if(!show){b.style.display='none';continue}_v.copy(b._p).project(camera);
     if(_v.z>1||_v.z<-1){b.style.display='none';continue}b.style.display='block';b.style.left=(_v.x*.5+.5)*W+'px';b.style.top=(-_v.y*.5+.5)*Hh+'px'}
@@ -1043,7 +1044,7 @@ function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;T+=dt;update
   if(!started){started=true;$('loader').classList.add('off')}
   if(!window.INF.paused)requestAnimationFrame(frame)}
 window.INF={giants,ROUTE,camera,scene,paused:false,setMode,preset,tp,focus,act,exitEarth,step(dt){T+=dt;update(dt,T)},draw(){renderer.render(scene,camera)},P,oc,og,wc,keys,state:()=>({mode,focusK,cine}),H};
-/* ---------- 体素化：把所有网格模型转成方块 ---------- */
+
 function voxelizeAll(){
   const list=[];
   scene.traverse(o=>{let nv=false;for(let q=o;q;q=q.parent)if(q.userData.noVox){nv=true;break}if(o.isMesh&&!nv&&o.geometry&&o.geometry.attributes.position&&!o.material.transparent&&o.material.side!==THREE.BackSide)list.push(o)});
@@ -1054,7 +1055,7 @@ function voxelizeAll(){
   const ps=new THREE.Vector3(),pq=new THREE.Quaternion(),pp=new THREE.Vector3();
   const OFF=2048,key=(i,j,k)=>((i+OFF)*4096+(j+OFF))*4096+(k+OFF);
   for(const m of list){
-    // 取“模型”尺度：向上找最大的、尺寸不超过 45 的祖先
+
     let top=m;if(sizeOf(m)<=45){let a=m.parent;while(a&&a!==scene&&sizeOf(a)<=45){top=a;a=a.parent}}
     let ov=0;for(let a=m;a&&a!==scene;a=a.parent){if(a.userData.vs){ov=a.userData.vs;break}}
     const vs=ov||Math.min(2.2,Math.max(.08,sizeOf(top)/12));
